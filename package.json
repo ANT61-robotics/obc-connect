@@ -32,7 +32,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ant61/obc-connect.git"
+    "url": "git+https://github.com/ANT61-robotics/obc-connect.git"
   },
   "publishConfig": {
     "access": "public"
