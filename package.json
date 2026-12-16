@@ -1,0 +1,48 @@
+{
+  "name": "@ant61/obc-connect",
+  "version": "0.1.0",
+  "description": "Local bridge that lets the ANT61 dashboard's Virtual Beacon page talk to an OBC over Ethernet (TCP).",
+  "type": "module",
+  "bin": {
+    "obc-connect": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/cli.js",
+    "test": "tsc -p tsconfig.json --outDir .test-build && node --test \".test-build/**/*.test.js\"",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "ant61",
+    "obc",
+    "beacon",
+    "websocket",
+    "tcp",
+    "bridge"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ant61/obc-connect.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.0.2"
+  }
+}
