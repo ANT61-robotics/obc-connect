@@ -6,7 +6,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # npm trusted publishing (OIDC) + provenance
+  id-token: write # npm trusted publishing (OIDC)
 
 jobs:
   publish:
@@ -38,4 +38,4 @@ jobs:
 
       - name: Publish
         if: steps.check.outputs.publish == 'true'
-        run: npm publish --provenance --access public
+        run: npm publish --access public
