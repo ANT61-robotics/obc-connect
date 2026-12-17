@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
+import dns from 'node:dns/promises';
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
 
@@ -147,7 +148,8 @@ test('a disconnect, second connect or page close during name resolution leaves o
     conns.push(sock);
     sock.on('error', () => {});
   });
-  obc.listen(0, '127.0.0.1');
+  // Listen where 'localhost' resolves, as the bridge will: ::1 on some hosts (e.g. CI), 127.0.0.1 on others.
+  obc.listen(0, (await dns.lookup('localhost')).address);
   await once(obc, 'listening');
   const obcPort = (obc.address() as net.AddressInfo).port;
   const live = () => conns.filter((c) => !c.destroyed && !c.readableEnded).length;
