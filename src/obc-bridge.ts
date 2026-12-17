@@ -164,6 +164,8 @@ server.on('connection', (ws, request) => {
   console.log(`[obc-bridge] Page connected (${request.headers.origin ?? 'no origin'})`);
 
   let socket: net.Socket | null = null;
+  /** Bumped whenever the current connect attempt is superseded, so a late DNS answer is dropped. */
+  let attempt = 0;
   let bytesToObc = 0;
   let bytesFromObc = 0;
 
@@ -172,6 +174,7 @@ server.on('connection', (ws, request) => {
   };
 
   const closeSocket = (): void => {
+    attempt++;
     if (!socket) return;
     const old = socket;
     socket = null;
@@ -182,17 +185,21 @@ server.on('connection', (ws, request) => {
 
   const openSocket = async (host: string, port: number): Promise<void> => {
     closeSocket();
+    const current = attempt;
     setState('connecting', `Connecting to ${host}:${port}`);
 
     let address: string;
     try {
       address = await resolveTarget(host, allowPublicTargets);
     } catch (err) {
+      if (current !== attempt) return;
       const message = err instanceof Error ? err.message : String(err);
       console.warn(`[obc-bridge] Refused ${host}:${port}: ${message}`);
       setState('error', message);
       return;
     }
+    // A disconnect, a newer connect or the page leaving while we resolved: do not connect.
+    if (current !== attempt) return;
 
     const next = net.createConnection({ host: address, port });
     socket = next;

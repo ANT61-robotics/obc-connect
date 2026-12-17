@@ -140,3 +140,48 @@ test('listens on loopback only', async () => {
     await bridge.close();
   }
 });
+
+test('a disconnect, second connect or page close during name resolution leaves one link at most', async () => {
+  const conns: net.Socket[] = [];
+  const obc = net.createServer((sock) => {
+    conns.push(sock);
+    sock.on('error', () => {});
+  });
+  obc.listen(0, '127.0.0.1');
+  await once(obc, 'listening');
+  const obcPort = (obc.address() as net.AddressInfo).port;
+  const live = () => conns.filter((c) => !c.destroyed && !c.readableEnded).length;
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
+  // 'localhost' goes through DNS, so these commands land while the bridge is still resolving.
+  const connect = JSON.stringify({ type: 'connect', host: 'localhost', port: obcPort });
+
+  const bridge = await startBridge({ port: 0 });
+  try {
+    const a = await openClient(bridge.port);
+    a.ws.send(connect);
+    a.ws.send(JSON.stringify({ type: 'disconnect' }));
+    await settle();
+    assert.equal(conns.length, 0, 'disconnect during resolution');
+    assert.deepEqual(a.events.at(-1), { type: 'status', state: 'idle', message: undefined });
+
+    a.ws.send(connect);
+    a.ws.send(connect);
+    await settle();
+    assert.equal(live(), 1, 'double connect');
+
+    const b = await openClient(bridge.port).catch(() => null);
+    b?.ws.close();
+    a.ws.close();
+    await settle();
+    assert.equal(live(), 0, 'page closed');
+
+    const c = await openClient(bridge.port);
+    c.ws.send(connect);
+    c.ws.terminate();
+    await settle();
+    assert.equal(live(), 0, 'page closed during resolution');
+  } finally {
+    await bridge.close();
+    obc.close();
+  }
+});
